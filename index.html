@@ -80,6 +80,11 @@
     <div class="cart">
       <h2>🛒 訂單明細</h2>
 
+      <div style="margin-bottom: 12px;">
+        <label>桌號：</label>
+        <input v-model="tableNumber" placeholder="例如: A3" style="width: 100px; padding: 4px; border-radius: 4px; border: 1px solid #ccc;" />
+      </div>
+
       <p class="empty" v-if="cart.length === 0">尚未點餐</p>
 
       <div v-for="item in cart" :key="item.id" class="cart-item">
@@ -89,8 +94,12 @@
       </div>
 
       <div v-if="cart.length > 0">
+        <div style="margin: 12px 0;">
+          <label>備註：</label>
+          <input v-model="note" placeholder="例：不加辣" style="width: 100%; padding: 4px; border-radius: 4px; border: 1px solid #ccc; box-sizing: border-box;" />
+        </div>
         <div class="total">合計：${{ totalAmount }}</div>
-        <button class="btn-order" @click="placeOrder">送出訂單</button>
+        <button class="btn-order" @click="submitOrder" :disabled="!tableNumber">送出訂單</button>
       </div>
     </div>
   </div>
@@ -108,16 +117,8 @@ Vue.createApp({
     loading: true,     // 載入狀態
       activeCategory: '全部',
       cart: [],   // [{ id, name, emoji, price, qty }]
-
-      menu: [
-        { id: 1, category: '麵飯', emoji: '🍜', name: '滷肉飯',  price: 50  },
-        { id: 2, category: '麵飯', emoji: '🍝', name: '乾麵',    price: 55  },
-        { id: 3, category: '麵飯', emoji: '🍲', name: '牛肉麵',  price: 130 },
-        { id: 4, category: '小菜', emoji: '🥚', name: '滷蛋',    price: 20  },
-        { id: 5, category: '小菜', emoji: '🥬', name: '燙青菜',  price: 30  },
-        { id: 6, category: '湯品', emoji: '🍥', name: '貢丸湯',  price: 35  },
-        { id: 7, category: '飲料', emoji: '🧋', name: '紅茶',    price: 25  },
-      ]
+        tableNumber: '',   // 新增桌號變數
+        note: ''           // 新增備註變數
     }
   },
 
@@ -140,6 +141,11 @@ Vue.createApp({
     }
   },
 
+  mounted() {
+    // 網頁載入時自動取得雲端菜單
+    this.loadMenu()
+  },
+
   methods: {
     // 加入購物車（已存在則數量+1）
     addToCart(menuItem) {
@@ -149,12 +155,6 @@ Vue.createApp({
       } else {
         this.cart.push({ ...menuItem, qty: 1 })
       }
-    },
-
-    // 送出訂單
-    placeOrder() {
-      alert('訂單已送出！合計 $' + this.totalAmount)
-      this.cart = []   // 清空購物車
     },
 
     async loadMenu() {
@@ -178,7 +178,7 @@ Vue.createApp({
         body: JSON.stringify({
           action: 'submitOrder',
           tableNumber: this.tableNumber,
-          items: this.orderItems,
+          items: this.cart,
           totalAmount: this.totalAmount,
           note: this.note,
         })
@@ -187,6 +187,8 @@ Vue.createApp({
       if (data.success) {
         alert('訂單送出成功！編號：' + data.data.orderId)
         this.cart = []
+        this.tableNumber = ''
+        this.note = ''
       }
     }
   }
